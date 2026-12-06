@@ -33,12 +33,12 @@ const queue: Track[] = [
   },
   {
     id: "4",
-    title: "Soledad",
-    artist: "Westlife",
+    title: "Ai Ngờ Giờ Em Chơi Vơi Remix",
+    artist: "Origin Music Team",
     album: "",
     artwork: "/assets/soledad.jpg",
-    duration: 219,
-    url: "/assets/Soledad.mp3",
+    duration: 296,
+    url: "/assets/aingoem-choivoi.mp3",
   },
   {
     id: "5",

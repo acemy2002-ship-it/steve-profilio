@@ -6,6 +6,7 @@ import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import Crosshair from "../Crosshair";
+import { Analytics } from "@vercel/analytics/next"
 
 
 export function Providers({ children }: { children: ReactNode }): ReactNode {
@@ -17,6 +18,7 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
       enableSystem
       disableTransitionOnChange
     >
+      <Analytics />
       <ReducedMotionProvider>
         <SmoothScroll>
           <div
