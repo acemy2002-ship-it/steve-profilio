@@ -1,7 +1,6 @@
 import { ContactCard } from "@/components/contact/contact-card";
 import { Hero } from "@/components/hero/hero";
-import { Games } from "@/components/games/games";
-import RealAudio from "@/components/music/music-player";
+//import { Games } from "@/components/games/games";
 import { Movies } from "@/components/movies/movies";
 import { createMetadata, siteConfig } from "@/lib/metadata";
 import type { Metadata } from "next";
@@ -17,8 +16,7 @@ export default function HomePage(): ReactNode {
   return (
     <main id="main-content" className="flex flex-1 flex-col gap-20 sm:gap-28">
       <Hero />
-      <Games withHeadline viewMoreVisible />
-      <RealAudio />
+      {/* <Games withHeadline viewMoreVisible /> */}
       <Movies />
       <ContactCard />
     </main>

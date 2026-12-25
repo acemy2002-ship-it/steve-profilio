@@ -21,8 +21,6 @@ import {
   VolumeX,
   List,
   X,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,7 +140,7 @@ export const MusicPlayer = ({
   const uid = useId();
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [currentTime, setCurrentTime] = useState(0);
-  const [volume, setVolume] = useState(75);
+  const [volume, setVolume] = useState(50);
   const [isMuted, setIsMuted] = useState(false);
   const [liked, setLiked] = useState(false);
   const [isShuffled, setIsShuffled] = useState(false);
@@ -151,7 +149,6 @@ export const MusicPlayer = ({
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(currentIndex);
   const progressRef = useRef<HTMLDivElement>(null);
   const volumeRef = useRef<HTMLDivElement>(null);
@@ -506,546 +503,426 @@ export const MusicPlayer = ({
       <MotionConfig transition={morphTransition}>
         <motion.div className="relative">
           <AnimatePresence mode="popLayout" initial={false}>
-            {isCollapsed ? (
-              /* ===== Collapsed: compact pill bar ===== */
-              <motion.div
-                key="collapsed"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-                className="bg-card ring-border overflow-hidden rounded-2xl ring-1 backdrop-blur-2xl"
-              >
-                <div className="flex items-center gap-3 p-2.5 md:flex-row">
-                  {/* Thumbnail — morphs into artwork (wrapper fixes img layoutId distortion) */}
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    onClick={() => setIsCollapsed(false)}
-                    aria-label="Expand player"
-                    className="ring-border relative h-12 w-12 shrink-0 overflow-hidden rounded-lg ring-1"
+            <motion.div
+              key="expanded"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            >
+              <div className="bg-background ring-border overflow-hidden rounded-4xl p-3 shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(25,28,33,0.02),0px_0px_0px_1px_rgba(25,28,33,0.08)] ring-1">
+                {/* ===== Artwork — image appears fully ===== */}
+                <div
+                  className="relative aspect-square w-full overflow-hidden rounded-3xl"
+                  style={{
+                    boxShadow:
+                      "rgba(255, 255, 255, 0.1) 0px 0px 0.1px 0px inset, rgba(255, 255, 255, 0.11) 0px 1px 1px 0px inset, rgb(0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.31) 0px 1px 2px 0px",
+                  }}
+                >
+                  <motion.div
+                    layoutId={`artwork-${uid}`}
+                    transition={morphTransition}
+                    className="absolute inset-0"
                   >
-                    <motion.div
-                      layoutId={`artwork-${uid}`}
-                      transition={morphTransition}
-                      className="absolute inset-0"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={track.artwork}
-                        alt={track.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </motion.div>
-                  </motion.button>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={track.artwork}
+                      alt={`${track.title} by ${track.artist}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </motion.div>
 
-                  {/* Title + artist — morphs into track info */}
-                  <motion.button
+                  {/* Bottom scrim for text legibility */}
+                  <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-black/80 to-transparent" />
+
+                  {/* Top bar: icon + volume */}
+                  <div className="absolute top-4 right-4 left-4 flex items-center justify-end">
+                   
+                    {/* Volume trigger + popover */}
+                    <Popover
+                      open={showVolumeSlider}
+                      onOpenChange={setShowVolumeSlider}
+                    >
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Adjust volume"
+                            className="dark:bg-background h-8 w-8 rounded-full bg-black text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20"
+                          />
+                        }
+                      >
+                        {effectiveVolume === 0 ? (
+                          <VolumeX className="h-4 w-4" />
+                        ) : (
+                          <Volume2 className="h-4 w-4" />
+                        )}
+                      </PopoverTrigger>
+                      <PopoverContent
+                        side="bottom"
+                        align="end"
+                        className="border-border z-40 w-auto rounded-2xl bg-black/30 p-3 backdrop-blur-2xl"
+                      >
+                        <div className="flex flex-col items-center gap-2">
+                          <span className="text-background text-xs tabular-nums">
+                            {effectiveVolume}
+                          </span>
+                          <div
+                            ref={volumeRef}
+                            role="slider"
+                            tabIndex={0}
+                            aria-label="Volume"
+                            aria-orientation="vertical"
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={effectiveVolume}
+                            onPointerDown={handleVolumePointerDown}
+                            onPointerMove={handleVolumePointerMove}
+                            onPointerUp={handleVolumePointerUp}
+                            className="bg-background/20 relative h-24 w-2 cursor-pointer touch-none rounded-full"
+                          >
+                            <div
+                              className="bg-background absolute bottom-0 w-full rounded-full"
+                              style={{ height: `${effectiveVolume}%` }}
+                            />
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={toggleMute}
+                            aria-label={isMuted ? "Unmute" : "Mute"}
+                            className="text-background h-6 w-6 hover:bg-white/10"
+                          >
+                            {effectiveVolume === 0 ? (
+                              <VolumeX className="h-3.5 w-3.5" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+
+                  {/* Track info — overlaid on cover */}
+                  <motion.div
                     layoutId={`track-info-${uid}`}
                     transition={morphTransition}
-                    onClick={() => setIsCollapsed(false)}
-                    aria-label="Expand player"
-                    className="flex min-w-0 flex-1 flex-col text-left"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className="absolute right-4 bottom-4 left-4"
                   >
-                    <span className="text-foreground flex items-center gap-2 truncate text-sm font-semibold">
+                    <div className="flex items-center gap-2 text-xl font-bold tracking-tight text-white drop-shadow-lg">
                       <span className="truncate">{track.title}</span>
                       {isPlaying && showEqualizer && (
                         <span className="shrink-0">
                           <WaveBars
                             playing={isPlaying}
                             color={accentColor}
-                            height={10}
+                            height={12}
                           />
                         </span>
                       )}
-                    </span>
-                    <span className="text-muted-foreground truncate text-xs">
-                      {track.artist}
-                    </span>
-                  </motion.button>
-
-                  {/* Mini progress */}
-                  <div className="flex items-center gap-2" aria-hidden="true">
-                    <span className="text-muted-foreground/60 text-[10px] tabular-nums">
-                      {formatTime(currentTime)}
-                    </span>
-                    <div className="bg-muted-foreground/15 h-1 w-12 overflow-hidden rounded-full">
-                      <div
-                        className="bg-foreground h-full rounded-full"
-                        style={{ width: `${progress}%` }}
-                      />
                     </div>
-                  </div>
-
-                  {/* Play/pause — morphs into dock play button */}
-                  <MotionButton
-                    layoutId={`play-btn-${uid}`}
-                    transition={morphTransition}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={togglePlay}
-                    aria-label={isPlaying ? "Pause" : "Play"}
-                    variant="ghost"
-                    size="icon"
-                    className="bg-primary-foreground text-primary ring-border hover:bg-primary-foreground/90 h-9 w-9 shrink-0 rounded-full ring-1"
-                  >
-                    {isPlaying ? (
-                      <Pause className="fill-primary h-4 w-4" />
-                    ) : (
-                      <Play className="fill-primary ml-0.5 h-4 w-4" />
-                    )}
-                  </MotionButton>
-
-                  {/* Expand */}
-                  <MotionButton
-                    whileTap={{ scale: 0.9 }}
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsCollapsed(false)}
-                    aria-label="Expand player"
-                    className="text-muted-foreground hover:bg-muted-foreground/10 hover:text-foreground h-8 w-8 shrink-0 rounded-full"
-                  >
-                    <ChevronUp className="h-4 w-4" />
-                  </MotionButton>
+                    <p className="mt-0.5 truncate text-sm text-white/70 drop-shadow-md">
+                      {track.album
+                        ? `${track.artist} • ${track.album}`
+                        : track.artist}
+                    </p>
+                  </motion.div>
                 </div>
-              </motion.div>
-            ) : (
-              /* ===== Expanded: immersive card ===== */
-              <motion.div
-                key="expanded"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-              >
-                <div className="bg-background ring-border overflow-hidden rounded-4xl p-3 shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(25,28,33,0.02),0px_0px_0px_1px_rgba(25,28,33,0.08)] ring-1">
-                  {/* ===== Artwork — image appears fully ===== */}
+
+                {/* ===== Bottom section: seek + controls ===== */}
+                <div className="bg-muted/30 mt-1 rounded-3xl px-3 pt-3 pb-1">
+                  {/* Seek bar as divider */}
                   <div
-                    className="relative aspect-square w-full overflow-hidden rounded-3xl"
-                    style={{
-                      boxShadow:
-                        "rgba(255, 255, 255, 0.1) 0px 0px 0.1px 0px inset, rgba(255, 255, 255, 0.11) 0px 1px 1px 0px inset, rgb(0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.31) 0px 1px 2px 0px",
-                    }}
+                    ref={progressRef}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Seek"
+                    aria-valuemin={0}
+                    aria-valuemax={Math.round(track.duration)}
+                    aria-valuenow={Math.round(currentTime)}
+                    aria-valuetext={`${formatTime(currentTime)} of ${formatTime(track.duration)}`}
+                    className="group bg-muted-foreground/15 relative h-1 w-full cursor-pointer touch-none rounded-full"
+                    onPointerDown={handleProgressPointerDown}
+                    onPointerMove={handleProgressPointerMove}
+                    onPointerUp={handleProgressPointerUp}
+                    onPointerLeave={() =>
+                      !isDraggingProgressRef.current && setHoverTime(null)
+                    }
                   >
-                    <motion.div
-                      layoutId={`artwork-${uid}`}
-                      transition={morphTransition}
-                      className="absolute inset-0"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={track.artwork}
-                        alt={`${track.title} by ${track.artist}`}
-                        className="h-full w-full object-cover"
-                      />
-                    </motion.div>
-
-                    {/* Bottom scrim for text legibility */}
-                    <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-black/80 to-transparent" />
-
-                    {/* Top bar: collapse + volume */}
-                    <div className="absolute top-4 right-4 left-4 flex items-center justify-between">
-                      <MotionButton
-                        whileTap={{ scale: 0.9 }}
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setIsCollapsed(true)}
-                        aria-label="Collapse player"
-                        className="dark:bg-background h-8 w-8 rounded-full bg-black text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20"
+                    <div
+                      className="bg-foreground absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out"
+                      style={{ width: `${progress}%` }}
+                    />
+                    <div
+                      className="bg-foreground absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+                      style={{ left: `${progress}%`, marginLeft: "-6px" }}
+                    />
+                    {hoverTime !== null && (
+                      <div
+                        className="bg-primary text-primary-foreground ring-border pointer-events-none absolute -top-8 rounded-md px-1.5 py-0.5 text-[10px] ring-1"
+                        style={{
+                          left: `${(hoverTime / track.duration) * 100}%`,
+                          transform: "translateX(-50%)",
+                        }}
                       >
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      </MotionButton>
-
-                      {/* Volume trigger + popover */}
-                      <Popover
-                        open={showVolumeSlider}
-                        onOpenChange={setShowVolumeSlider}
-                      >
-                        <PopoverTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Adjust volume"
-                              className="dark:bg-background h-8 w-8 rounded-full bg-black text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20"
-                            />
-                          }
-                        >
-                          {effectiveVolume === 0 ? (
-                            <VolumeX className="h-4 w-4" />
-                          ) : (
-                            <Volume2 className="h-4 w-4" />
-                          )}
-                        </PopoverTrigger>
-                        <PopoverContent
-                          side="bottom"
-                          align="end"
-                          className="border-border z-40 w-auto rounded-2xl bg-black/30 p-3 backdrop-blur-2xl"
-                        >
-                          <div className="flex flex-col items-center gap-2">
-                            <span className="text-background text-xs tabular-nums">
-                              {effectiveVolume}
-                            </span>
-                            <div
-                              ref={volumeRef}
-                              role="slider"
-                              tabIndex={0}
-                              aria-label="Volume"
-                              aria-orientation="vertical"
-                              aria-valuemin={0}
-                              aria-valuemax={100}
-                              aria-valuenow={effectiveVolume}
-                              onPointerDown={handleVolumePointerDown}
-                              onPointerMove={handleVolumePointerMove}
-                              onPointerUp={handleVolumePointerUp}
-                              className="bg-background/20 relative h-24 w-2 cursor-pointer touch-none rounded-full"
-                            >
-                              <div
-                                className="bg-background absolute bottom-0 w-full rounded-full"
-                                style={{ height: `${effectiveVolume}%` }}
-                              />
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={toggleMute}
-                              aria-label={isMuted ? "Unmute" : "Mute"}
-                              className="text-background h-6 w-6 hover:bg-white/10"
-                            >
-                              {effectiveVolume === 0 ? (
-                                <VolumeX className="h-3.5 w-3.5" />
-                              ) : (
-                                <Volume2 className="h-3.5 w-3.5" />
-                              )}
-                            </Button>
-                          </div>
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-
-                    {/* Track info — overlaid on cover */}
-                    <motion.div
-                      layoutId={`track-info-${uid}`}
-                      transition={morphTransition}
-                      aria-live="polite"
-                      aria-atomic="true"
-                      className="absolute right-4 bottom-4 left-4"
-                    >
-                      <div className="flex items-center gap-2 text-xl font-bold tracking-tight text-white drop-shadow-lg">
-                        <span className="truncate">{track.title}</span>
-                        {isPlaying && showEqualizer && (
-                          <span className="shrink-0">
-                            <WaveBars
-                              playing={isPlaying}
-                              color={accentColor}
-                              height={12}
-                            />
-                          </span>
-                        )}
+                        {formatTime(hoverTime)}
                       </div>
-                      <p className="mt-0.5 truncate text-sm text-white/70 drop-shadow-md">
-                        {track.album
-                          ? `${track.artist} • ${track.album}`
-                          : track.artist}
-                      </p>
-                    </motion.div>
+                    )}
+                  </div>
+                  {/* Time labels */}
+                  <div className="text-muted-foreground/60 mt-1.5 flex justify-between text-[10px] font-medium tabular-nums">
+                    <span>{formatTime(currentTime)}</span>
+                    <span>{formatTime(track.duration)}</span>
                   </div>
 
-                  {/* ===== Bottom section: seek + controls ===== */}
-                  <div className="bg-muted/30 mt-1 rounded-3xl px-3 pt-3 pb-1">
-                    {/* Seek bar as divider */}
-                    <div
-                      ref={progressRef}
-                      role="slider"
-                      tabIndex={0}
-                      aria-label="Seek"
-                      aria-valuemin={0}
-                      aria-valuemax={Math.round(track.duration)}
-                      aria-valuenow={Math.round(currentTime)}
-                      aria-valuetext={`${formatTime(currentTime)} of ${formatTime(track.duration)}`}
-                      className="group bg-muted-foreground/15 relative h-1 w-full cursor-pointer touch-none rounded-full"
-                      onPointerDown={handleProgressPointerDown}
-                      onPointerMove={handleProgressPointerMove}
-                      onPointerUp={handleProgressPointerUp}
-                      onPointerLeave={() =>
-                        !isDraggingProgressRef.current && setHoverTime(null)
+                  {/* Controls dock */}
+                  <div className="mt-2 flex items-center justify-center gap-3">
+                    {/* Like */}
+                    <MotionButton
+                      whileTap={{ scale: 0.8 }}
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setLiked(!liked)}
+                      aria-label={
+                        liked ? "Remove from Liked Songs" : "Add to Liked Songs"
                       }
+                      aria-pressed={liked}
+                      className="bg-muted/40 text-foreground ring-border hover:bg-muted/60 h-10 w-10 shrink-0 rounded-full ring-1 backdrop-blur-2xl"
                     >
-                      <div
-                        className="bg-foreground absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out"
-                        style={{ width: `${progress}%` }}
-                      />
-                      <div
-                        className="bg-foreground absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
-                        style={{ left: `${progress}%`, marginLeft: "-6px" }}
-                      />
-                      {hoverTime !== null && (
-                        <div
-                          className="bg-primary text-primary-foreground ring-border pointer-events-none absolute -top-8 rounded-md px-1.5 py-0.5 text-[10px] ring-1"
-                          style={{
-                            left: `${(hoverTime / track.duration) * 100}%`,
-                            transform: "translateX(-50%)",
-                          }}
-                        >
-                          {formatTime(hoverTime)}
-                        </div>
-                      )}
-                    </div>
-                    {/* Time labels */}
-                    <div className="text-muted-foreground/60 mt-1.5 flex justify-between text-[10px] font-medium tabular-nums">
-                      <span>{formatTime(currentTime)}</span>
-                      <span>{formatTime(track.duration)}</span>
-                    </div>
-
-                    {/* Controls dock */}
-                    <div className="mt-2 flex items-center justify-center gap-3">
-                      {/* Like */}
-                      <MotionButton
-                        whileTap={{ scale: 0.8 }}
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setLiked(!liked)}
-                        aria-label={
-                          liked
-                            ? "Remove from Liked Songs"
-                            : "Add to Liked Songs"
-                        }
-                        aria-pressed={liked}
-                        className="bg-muted/40 text-foreground ring-border hover:bg-muted/60 h-10 w-10 shrink-0 rounded-full ring-1 backdrop-blur-2xl"
+                      <motion.span
+                        animate={liked ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+                        transition={{ duration: 0.35 }}
+                        className="block"
                       >
-                        <motion.span
-                          animate={
-                            liked ? { scale: [1, 1.35, 1] } : { scale: 1 }
-                          }
-                          transition={{ duration: 0.35 }}
-                          className="block"
-                        >
-                          <Heart
-                            className={cn(
-                              "h-3.5 w-3.5",
-                              liked
-                                ? "fill-rose-500 text-rose-500"
-                                : "text-foreground"
-                            )}
-                          />
-                        </motion.span>
-                      </MotionButton>
-
-                      {/* Glass control dock */}
-                      <div className="bg-muted/40 ring-border flex items-center gap-0.5 rounded-full p-1 ring-1 backdrop-blur-2xl">
-                        <MotionButton
-                          whileTap={{ scale: 0.85 }}
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setIsShuffled(!isShuffled)}
-                          aria-label="Toggle shuffle"
-                          aria-pressed={isShuffled}
-                          {...(isShuffled
-                            ? { style: { color: accentColor } }
-                            : {})}
-                          className="text-muted-foreground hover:text-foreground h-7 w-7 rounded-full hover:bg-transparent"
-                        >
-                          <Shuffle className="h-3 w-3" />
-                        </MotionButton>
-                        <MotionButton
-                          whileTap={{ scale: 0.85 }}
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => skipTrack("prev")}
-                          disabled={queue.length === 0}
-                          aria-label="Previous track"
-                          className="text-foreground hover:bg-muted-foreground/10 h-8 w-8 rounded-full"
-                        >
-                          <SkipBack className="h-3.5 w-3.5 fill-current" />
-                        </MotionButton>
-
-                        {/* Play/pause — morphs from collapsed play button */}
-                        <MotionButton
-                          layoutId={`play-btn-${uid}`}
-                          transition={morphTransition}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={togglePlay}
-                          aria-label={isPlaying ? "Pause" : "Play"}
-                          variant="ghost"
-                          size="icon"
-                          className="text-primary bg-background ring-border h-10 w-10 rounded-full ring-1"
-                        >
-                          <AnimatePresence mode="wait" initial={false}>
-                            {isPlaying ? (
-                              <motion.span
-                                key="pause"
-                                initial={{ scale: 0.4, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.4, opacity: 0 }}
-                                transition={{ duration: 0.15 }}
-                              >
-                                <Pause className="fill-primary h-3.5 w-3.5" />
-                              </motion.span>
-                            ) : (
-                              <motion.span
-                                key="play"
-                                initial={{ scale: 0.4, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.4, opacity: 0 }}
-                                transition={{ duration: 0.15 }}
-                              >
-                                <Play className="fill-primary ml-0.5 h-3.5 w-3.5" />
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </MotionButton>
-
-                        <MotionButton
-                          whileTap={{ scale: 0.85 }}
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => skipTrack("next")}
-                          disabled={queue.length === 0}
-                          aria-label="Next track"
-                          className="text-foreground hover:bg-muted-foreground/10 h-8 w-8 rounded-full"
-                        >
-                          <SkipForward className="h-3.5 w-3.5 fill-current" />
-                        </MotionButton>
-                        <MotionButton
-                          whileTap={{ scale: 0.85 }}
-                          variant="ghost"
-                          size="icon"
-                          onClick={toggleRepeat}
-                          aria-label={repeatLabel}
-                          {...(repeatMode !== "off"
-                            ? { style: { color: accentColor } }
-                            : {})}
-                          className="text-muted-foreground hover:text-foreground h-7 w-7 rounded-full hover:bg-transparent"
-                        >
-                          {repeatMode === "one" ? (
-                            <Repeat1 className="h-3 w-3" />
-                          ) : (
-                            <Repeat className="h-3 w-3" />
+                        <Heart
+                          className={cn(
+                            "h-3.5 w-3.5",
+                            liked
+                              ? "fill-rose-500 text-rose-500"
+                              : "text-foreground"
                           )}
-                        </MotionButton>
-                      </div>
+                        />
+                      </motion.span>
+                    </MotionButton>
 
-                      {/* Queue toggle */}
+                    {/* Glass control dock */}
+                    <div className="bg-muted/40 ring-border flex items-center gap-0.5 rounded-full p-1 ring-1 backdrop-blur-2xl">
                       <MotionButton
-                        whileTap={{ scale: 0.9 }}
+                        whileTap={{ scale: 0.85 }}
                         variant="ghost"
                         size="icon"
-                        onClick={() => setShowQueue(!showQueue)}
-                        disabled={queue.length === 0}
-                        aria-label={showQueue ? "Hide queue" : "Show queue"}
-                        aria-pressed={showQueue}
-                        aria-expanded={showQueue}
-                        {...(showQueue
+                        onClick={() => setIsShuffled(!isShuffled)}
+                        aria-label="Toggle shuffle"
+                        aria-pressed={isShuffled}
+                        {...(isShuffled
                           ? { style: { color: accentColor } }
                           : {})}
-                        className="bg-muted/40 text-foreground ring-border hover:bg-muted/60 h-10 w-10 shrink-0 rounded-full ring-1 backdrop-blur-2xl"
+                        className="text-muted-foreground hover:text-foreground h-7 w-7 rounded-full hover:bg-transparent"
                       >
-                        <List className="h-3.5 w-3.5" />
+                        <Shuffle className="h-3 w-3" />
+                      </MotionButton>
+                      <MotionButton
+                        whileTap={{ scale: 0.85 }}
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => skipTrack("prev")}
+                        disabled={queue.length === 0}
+                        aria-label="Previous track"
+                        className="text-foreground hover:bg-muted-foreground/10 h-8 w-8 rounded-full"
+                      >
+                        <SkipBack className="h-3.5 w-3.5 fill-current" />
+                      </MotionButton>
+
+                      {/* Play/pause — morphs from collapsed play button */}
+                      <MotionButton
+                        layoutId={`play-btn-${uid}`}
+                        transition={morphTransition}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={togglePlay}
+                        aria-label={isPlaying ? "Pause" : "Play"}
+                        variant="ghost"
+                        size="icon"
+                        className="text-primary bg-background ring-border h-10 w-10 rounded-full ring-1"
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          {isPlaying ? (
+                            <motion.span
+                              key="pause"
+                              initial={{ scale: 0.4, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={{ scale: 0.4, opacity: 0 }}
+                              transition={{ duration: 0.15 }}
+                            >
+                              <Pause className="fill-primary h-3.5 w-3.5" />
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="play"
+                              initial={{ scale: 0.4, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              exit={{ scale: 0.4, opacity: 0 }}
+                              transition={{ duration: 0.15 }}
+                            >
+                              <Play className="fill-primary ml-0.5 h-3.5 w-3.5" />
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </MotionButton>
+
+                      <MotionButton
+                        whileTap={{ scale: 0.85 }}
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => skipTrack("next")}
+                        disabled={queue.length === 0}
+                        aria-label="Next track"
+                        className="text-foreground hover:bg-muted-foreground/10 h-8 w-8 rounded-full"
+                      >
+                        <SkipForward className="h-3.5 w-3.5 fill-current" />
+                      </MotionButton>
+                      <MotionButton
+                        whileTap={{ scale: 0.85 }}
+                        variant="ghost"
+                        size="icon"
+                        onClick={toggleRepeat}
+                        aria-label={repeatLabel}
+                        {...(repeatMode !== "off"
+                          ? { style: { color: accentColor } }
+                          : {})}
+                        className="text-muted-foreground hover:text-foreground h-7 w-7 rounded-full hover:bg-transparent"
+                      >
+                        {repeatMode === "one" ? (
+                          <Repeat1 className="h-3 w-3" />
+                        ) : (
+                          <Repeat className="h-3 w-3" />
+                        )}
                       </MotionButton>
                     </div>
+
+                    {/* Queue toggle */}
+                    <MotionButton
+                      whileTap={{ scale: 0.9 }}
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setShowQueue(!showQueue)}
+                      disabled={queue.length === 0}
+                      aria-label={showQueue ? "Hide queue" : "Show queue"}
+                      aria-pressed={showQueue}
+                      aria-expanded={showQueue}
+                      {...(showQueue ? { style: { color: accentColor } } : {})}
+                      className="bg-muted/40 text-foreground ring-border hover:bg-muted/60 h-10 w-10 shrink-0 rounded-full ring-1 backdrop-blur-2xl"
+                    >
+                      <List className="h-3.5 w-3.5" />
+                    </MotionButton>
                   </div>
                 </div>
+              </div>
 
-                {/* Queue panel */}
-                <AnimatePresence>
-                  {showQueue && queue.length > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -8, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: "auto" }}
-                      exit={{ opacity: 0, y: -8, height: 0 }}
-                      transition={{ duration: 0.3, ease: "easeOut" }}
-                      className="border-border bg-background/50 mt-3 overflow-hidden rounded-3xl border backdrop-blur-2xl"
-                    >
-                      <div className="p-5">
-                        <div className="mb-3 flex items-center justify-between">
-                          <p className="text-foreground text-sm font-semibold">
-                            Up Next · {queue.length}
-                          </p>
+              {/* Queue panel */}
+              <AnimatePresence>
+                {showQueue && queue.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, height: 0 }}
+                    animate={{ opacity: 1, y: 0, height: "auto" }}
+                    exit={{ opacity: 0, y: -8, height: 0 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="border-border bg-background/50 mt-3 overflow-hidden rounded-3xl border backdrop-blur-2xl"
+                  >
+                    <div className="p-5">
+                      <div className="mb-3 flex items-center justify-between">
+                        <p className="text-foreground text-sm font-semibold">
+                          Up Next · {queue.length}
+                        </p>
 
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setShowQueue(false)}
-                            aria-label="Close queue"
-                            className="text-muted-foreground hover:bg-muted hover:text-foreground h-7 w-7 rounded-full"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        <ScrollArea data-lenis-prevent className="h-70 w-full">
-                          <div className="space-y-1 pr-3">
-                            {queue.map((qt, index) => {
-                              const active = index === activeIndex;
-
-                              return (
-                                <motion.button
-                                  key={qt.id}
-                                  onClick={() => selectFromQueue(qt, index)}
-                                  whileTap={{ scale: 0.98 }}
-                                  aria-current={active ? "true" : undefined}
-                                  aria-label={`Play ${qt.title} by ${qt.artist}`}
-                                  className={cn(
-                                    "hover:bg-muted/50 flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors",
-                                    active && "bg-muted"
-                                  )}
-                                >
-                                  {/* Artwork */}
-                                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={qt.artwork}
-                                      alt=""
-                                      className="h-full w-full object-cover"
-                                    />
-
-                                    {active && isPlaying && showEqualizer && (
-                                      <div className="bg-primary/50 absolute inset-0 flex items-end justify-center pb-1.5">
-                                        <WaveBars
-                                          playing={isPlaying}
-                                          color={accentColor}
-                                          height={12}
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* Track information */}
-                                  <div className="min-w-0 flex-1">
-                                    <p
-                                      className="truncate text-sm"
-                                      style={{
-                                        color: active ? accentColor : undefined,
-                                      }}
-                                    >
-                                      <span
-                                        className={cn(
-                                          !active && "text-muted-foreground"
-                                        )}
-                                      >
-                                        {qt.title}
-                                      </span>
-                                    </p>
-
-                                    <p className="text-muted-foreground/60 truncate text-xs">
-                                      {qt.artist}
-                                    </p>
-                                  </div>
-
-                                  {/* Duration */}
-                                  <span className="text-muted-foreground/60 shrink-0 text-xs tabular-nums">
-                                    {formatTime(qt.duration)}
-                                  </span>
-                                </motion.button>
-                              );
-                            })}
-                          </div>
-                           <ScrollBar orientation="vertical"/>
-                        </ScrollArea>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setShowQueue(false)}
+                          aria-label="Close queue"
+                          className="text-muted-foreground hover:bg-muted hover:text-foreground h-7 w-7 rounded-full"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            )}
+
+                      <ScrollArea data-lenis-prevent className="h-70 w-full">
+                        <div className="space-y-1 pr-3">
+                          {queue.map((qt, index) => {
+                            const active = index === activeIndex;
+
+                            return (
+                              <motion.button
+                                key={qt.id}
+                                onClick={() => selectFromQueue(qt, index)}
+                                whileTap={{ scale: 0.98 }}
+                                aria-current={active ? "true" : undefined}
+                                aria-label={`Play ${qt.title} by ${qt.artist}`}
+                                className={cn(
+                                  "hover:bg-muted/50 flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors",
+                                  active && "bg-muted"
+                                )}
+                              >
+                                {/* Artwork */}
+                                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={qt.artwork}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                  />
+
+                                  {active && isPlaying && showEqualizer && (
+                                    <div className="bg-primary/50 absolute inset-0 flex items-end justify-center pb-1.5">
+                                      <WaveBars
+                                        playing={isPlaying}
+                                        color={accentColor}
+                                        height={12}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Track information */}
+                                <div className="min-w-0 flex-1">
+                                  <p
+                                    className="truncate text-sm"
+                                    style={{
+                                      color: active ? accentColor : undefined,
+                                    }}
+                                  >
+                                    <span
+                                      className={cn(
+                                        !active && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {qt.title}
+                                    </span>
+                                  </p>
+
+                                  <p className="text-muted-foreground/60 truncate text-xs">
+                                    {qt.artist}
+                                  </p>
+                                </div>
+
+                                {/* Duration */}
+                                <span className="text-muted-foreground/60 shrink-0 text-xs tabular-nums">
+                                  {formatTime(qt.duration)}
+                                </span>
+                              </motion.button>
+                            );
+                          })}
+                        </div>
+                        <ScrollBar orientation="vertical" />
+                      </ScrollArea>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
           </AnimatePresence>
         </motion.div>
       </MotionConfig>

@@ -1,5 +1,4 @@
 import { MusicPlayer, Track } from "../ui/music-player";
-import { MorphoTextFlip } from "@/components/ui/morphotextflip";
 import AnimatedContent from "../AnimatedContent";
 
 const queue: Track[] = [
@@ -66,16 +65,7 @@ export default function RealAudio() {
       threshold={0.1}
     >
       <section className="flex flex-col items-center justify-center gap-20 px-2">
-        <div className="flex flex-col items-center justify-center gap-3">
-          <h2 className="text-foreground font-serif text-[2.5rem] leading-[1.05] font-medium tracking-tight md:text-[3rem] lg:text-[3.5rem]">
-            Music make me feel
-          </h2>
-          <MorphoTextFlip
-            words={["alive", "relax", "focus", "happy"]}
-            textClassName="text-4xl md:text-5xl text-foreground font-bold"
-            animationType="flipY"
-          />
-        </div>
+        
         <MusicPlayer
           currentTrack={queue[0]!}
           queue={queue}
